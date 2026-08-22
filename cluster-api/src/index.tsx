@@ -9,7 +9,6 @@ import {
 import { registerDetailsViewHeaderAction } from '@kinvolk/headlamp-plugin/lib';
 import { Loader } from '@kinvolk/headlamp-plugin/lib/components/common';
 import { ResourceClasses } from '@kinvolk/headlamp-plugin/lib/k8s';
-import CustomResourceDefinition from '@kinvolk/headlamp-plugin/lib/k8s/crd';
 import { registerCapiIcon } from './clusterapiIcon';
 import { ClusterClassDetail } from './components/clusterclasses/Detail';
 import { ClusterClassGlance } from './components/clusterclasses/Glance';
@@ -62,6 +61,7 @@ import { MachineDrainRule } from './resources/machinedrainrule';
 import { MachineHealthCheck } from './resources/machinehealthcheck';
 import { MachinePool } from './resources/machinepool';
 import { MachineSet } from './resources/machineset';
+import { useCapiInstalled } from './utils/capiVersion';
 
 registerCapiIcon();
 
@@ -104,18 +104,24 @@ function registerSection(name: string, label: string, icon: string, url: string)
   });
 }
 /**
- * Wrapper component for CAPI routes that checks if the management cluster is initialized.
- * Displays the Dashboard (Empty State) if Cluster API CRDs are missing.
+ * Wrapper component for CAPI routes that checks whether this cluster serves
+ * Cluster API at all, and shows the empty state when it does not.
+ *
+ * The question is asked of discovery rather than of the
+ * `CustomResourceDefinition`s, because a cluster can serve Cluster API
+ * without holding a CRD for it - through an aggregated API server, or in a
+ * kcp workspace, where the types come from an `APIBinding`. Asking for the
+ * CRD reports those as "not installed" while the objects are sitting there.
  *
  * @param props.children - The component to render if CAPI is active.
  */
 function CapiRouteWrapper({ children }: { children: React.ReactNode }) {
-  const [crd, error] = CustomResourceDefinition.useGet(Cluster.crdName);
-  if (error) {
-    return <Dashboard />;
-  }
-  if (!crd) {
+  const installed = useCapiInstalled(Cluster.crdName);
+  if (installed === undefined) {
     return <Loader title="Detecting Cluster API status..." />;
+  }
+  if (!installed) {
+    return <Dashboard />;
   }
   return <>{children}</>;
 }

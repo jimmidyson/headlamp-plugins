@@ -9,17 +9,13 @@ import {
   SimpleTable,
   StatusLabel,
 } from '@kinvolk/headlamp-plugin/lib/components/common';
-import CustomResourceDefinition from '@kinvolk/headlamp-plugin/lib/k8s/crd';
 import { Box, Typography } from '@mui/material';
 import React, { useMemo } from 'react';
 import { useParams } from 'react-router';
 import { getCondition } from '../../resources/common';
 import { getKCConditions, getKCFailure, KubeadmConfig } from '../../resources/kubeadmconfig';
 import { useCapiApiVersion } from '../../utils/capiVersion';
-import {
-  getExtraColumnsFromCrd,
-  getExtraInfoFromPrinterColumns,
-} from '../../utils/crdPrinterColumns';
+import { useAdditionalPrinterColumns } from '../../utils/printerColumns';
 import { KubeadmConfigSection } from '../common/index';
 import { renderConditionStatus } from '../common/util';
 
@@ -94,9 +90,9 @@ function KubeadmConfigDetailContent(props: KubeadmConfigDetailContentProps) {
  * @param props - Component properties including the versioned class and version.
  */
 function KubeadmConfigDetailContentWithData(props: KubeadmConfigDetailContentPropsWithVersion) {
-  const { crName, namespace, crdName, VersionedKubeadmConfig, apiVersion } = props;
-  const [crd, crdError] = CustomResourceDefinition.useGet(crdName, undefined);
+  const { crName, namespace, VersionedKubeadmConfig } = props;
   const [item, itemError] = VersionedKubeadmConfig.useGet(crName, namespace ?? undefined);
+  const printerColumns = useAdditionalPrinterColumns(VersionedKubeadmConfig, item);
 
   if (itemError && !item) {
     return (
@@ -196,21 +192,7 @@ function KubeadmConfigDetailContentWithData(props: KubeadmConfigDetailContentPro
         : []),
     ];
 
-    if (crd) {
-      info.unshift({
-        name: 'Definition',
-        value: (
-          <Link routeName="crd" params={{ name: crdName }}>
-            {crdName}
-          </Link>
-        ),
-      });
-      info.push(
-        ...getExtraInfoFromPrinterColumns(getExtraColumnsFromCrd(crd, apiVersion), item.jsonData)
-      );
-    } else if (crdError) {
-      info.push({ name: 'Additional info', value: 'Some extra details could not be loaded.' });
-    }
+    info.push(...printerColumns);
 
     return info;
   })();

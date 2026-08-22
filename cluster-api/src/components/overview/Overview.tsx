@@ -682,7 +682,7 @@ export default function ClusterApiOverview() {
     [allErrors, errorResourceFilter, clusterErrorFilter, severityFilter]
   );
 
-  if (capiVersion === null) return <Loader title="Detecting Cluster API version…" />;
+  if (!capiVersion) return <Loader title="Detecting Cluster API version…" />;
   if (
     clusters === null ||
     machines === null ||

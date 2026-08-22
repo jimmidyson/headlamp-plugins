@@ -10,7 +10,6 @@ import {
   SimpleTable,
   StatusLabel,
 } from '@kinvolk/headlamp-plugin/lib/components/common';
-import CustomResourceDefinition from '@kinvolk/headlamp-plugin/lib/k8s/crd';
 import { Box, Typography } from '@mui/material';
 import { useMemo } from 'react';
 import { useParams } from 'react-router';
@@ -28,10 +27,7 @@ import {
   type WorkerClass,
 } from '../../resources/clusterclass';
 import { useCapiApiVersion } from '../../utils/capiVersion';
-import {
-  getExtraColumnsFromCrd,
-  getExtraInfoFromPrinterColumns,
-} from '../../utils/crdPrinterColumns';
+import { useAdditionalPrinterColumns } from '../../utils/printerColumns';
 import { HealthCheckBadge, HealthCheckDisplay } from '../common';
 import { getPhaseStatus, renderReference } from '../common/util';
 
@@ -355,11 +351,9 @@ function ClusterClassDetailWithData({
   crName,
   namespace,
   VersionedClusterClass,
-  apiVersion,
-  crdName,
 }: ClusterClassDetailContentWithVersionProps) {
-  const [crd, crdError] = CustomResourceDefinition.useGet(crdName, undefined);
   const [item, itemError] = VersionedClusterClass.useGet(crName, namespace);
+  const printerColumns = useAdditionalPrinterColumns(VersionedClusterClass, item);
 
   if (itemError && !item) {
     return (
@@ -421,24 +415,7 @@ function ClusterClassDetailWithData({
       },
     ];
 
-    if (crd) {
-      info.unshift({
-        name: 'Definition',
-        value: (
-          <Link routeName="crd" params={{ name: crdName }}>
-            {crdName}
-          </Link>
-        ),
-      });
-      info.push(
-        ...getExtraInfoFromPrinterColumns(getExtraColumnsFromCrd(crd, apiVersion), item.jsonData)
-      );
-    } else if (crdError) {
-      info.push({
-        name: 'Additional info',
-        value: 'Some extra details could not be loaded.',
-      });
-    }
+    info.push(...printerColumns);
 
     return info;
   };

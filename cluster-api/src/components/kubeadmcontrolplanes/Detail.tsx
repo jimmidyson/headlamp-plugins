@@ -2,20 +2,19 @@ import {
   ConditionsSection,
   DetailsGrid,
   EmptyContent,
-  Link,
   Loader,
   type NameValueTableRow,
   SectionBox,
   StatusLabel,
 } from '@kinvolk/headlamp-plugin/lib/components/common';
 import { SimpleTable } from '@kinvolk/headlamp-plugin/lib/components/common';
-import CustomResourceDefinition from '@kinvolk/headlamp-plugin/lib/k8s/crd';
 import { localeDate } from '@kinvolk/headlamp-plugin/lib/Utils';
 import { Typography } from '@mui/material';
 import { useMemo } from 'react';
 import { useParams } from 'react-router';
 import { getKCPInitialized, KubeadmControlPlane } from '../../resources/kubeadmcontrolplane';
 import { useCapiApiVersion } from '../../utils/capiVersion';
+import { useAdditionalPrinterColumns } from '../../utils/printerColumns';
 import { getKubeadmControlPlaneActions } from '../actions';
 import {
   KubeadmConfigSection,
@@ -117,10 +116,9 @@ function KubeadmControlPlaneDetailWithData({
   crName,
   namespace,
   VersionedKCP,
-  crdName,
 }: KubeadmControlPlaneDetailWithDataProps) {
-  const [crd] = CustomResourceDefinition.useGet(crdName, undefined);
   const [item, itemError] = VersionedKCP.useGet(crName, namespace ?? undefined);
+  const printerColumns = useAdditionalPrinterColumns(VersionedKCP, item);
 
   if (itemError && !item) {
     return (
@@ -136,15 +134,7 @@ function KubeadmControlPlaneDetailWithData({
   const initialized = getKCPInitialized(item.jsonData);
 
   const extraInfo: NameValueTableRow[] = [
-    {
-      name: 'Definition',
-      value: (
-        <Link routeName="crd" params={{ name: crdName }}>
-          {crdName}
-        </Link>
-      ),
-      hide: !crd,
-    },
+    ...printerColumns,
     {
       name: 'Cluster',
       value: item.metadata?.labels?.['cluster.x-k8s.io/cluster-name'] ?? '-',

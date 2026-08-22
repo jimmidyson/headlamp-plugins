@@ -2,19 +2,18 @@ import {
   ConditionsSection,
   DetailsGrid,
   EmptyContent,
-  Link,
   Loader,
   MetadataDictGrid,
   type NameValueTableRow,
   SectionBox,
   StatusLabel,
 } from '@kinvolk/headlamp-plugin/lib/components/common';
-import CustomResourceDefinition from '@kinvolk/headlamp-plugin/lib/k8s/crd';
 import { Typography } from '@mui/material';
 import { useMemo } from 'react';
 import { useParams } from 'react-router';
 import { MachineDeployment } from '../../resources/machinedeployment';
 import { useCapiApiVersion } from '../../utils/capiVersion';
+import { useAdditionalPrinterColumns } from '../../utils/printerColumns';
 import { getMachineDeploymentActions } from '../actions';
 import {
   OwnedMachinesSection,
@@ -90,10 +89,9 @@ interface MachineDeploymentDetailContentPropsWithVersion
 function MachineDeploymentDetailContentWithData(
   props: MachineDeploymentDetailContentPropsWithVersion
 ) {
-  const { crName, namespace, crdName, VersionedMachineDeployment } = props;
-  const [crd] = CustomResourceDefinition.useGet(crdName, undefined);
-
+  const { crName, namespace, VersionedMachineDeployment } = props;
   const [item, itemError] = VersionedMachineDeployment.useGet(crName, namespace ?? undefined);
+  const printerColumns = useAdditionalPrinterColumns(VersionedMachineDeployment, item);
 
   if (itemError && !item) {
     return (
@@ -111,15 +109,7 @@ function MachineDeploymentDetailContentWithData(
   const deleteOrder = spec?.deletion?.order ?? spec?.deletePolicy ?? 'Random (default)';
 
   const extraInfo: NameValueTableRow[] = [
-    {
-      name: 'Definition',
-      value: (
-        <Link routeName="crd" params={{ name: crdName }}>
-          {crdName}
-        </Link>
-      ),
-      hide: !crd,
-    },
+    ...printerColumns,
     {
       name: 'Cluster',
       value: spec?.clusterName ?? '-',

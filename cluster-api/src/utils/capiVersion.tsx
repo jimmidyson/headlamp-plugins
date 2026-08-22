@@ -1,63 +1,50 @@
-import CustomResourceDefinition from '@kinvolk/headlamp-plugin/lib/k8s/crd';
+import { useApiGroupVersion } from './apiDiscovery';
 
 /**
- * Represents a single version within a CustomResourceDefinition spec.
- */
-type CapiCrdVersion = {
-  name?: string;
-  served?: boolean;
-  storage?: boolean;
-};
-
-/**
- * Internal interface for parsing CRD spec and status fields.
- */
-type CapiCrdData = {
-  spec?: {
-    versions?: CapiCrdVersion[];
-  };
-  status?: {
-    storedVersions?: string[];
-  };
-};
-
-/**
- * Extracts the storage or served version from a CRD object.
+ * The API group a fully qualified CRD name belongs to.
  *
- * @param crd - The CustomResourceDefinition object from Headlamp.
- * @returns The version string (e.g., v1beta1) or undefined.
+ * `machines.cluster.x-k8s.io` -> `cluster.x-k8s.io`. The resources this
+ * plugin renders are still identified by that name throughout, so this keeps
+ * every call site as it was while asking the server a different question.
  */
-export function getStoredVersionFromCrd(crd: CustomResourceDefinition | null): string | undefined {
-  if (!crd) return undefined;
-
-  const crdData = (crd.jsonData ?? {}) as CapiCrdData;
-  const versions = crdData.spec?.versions ?? [];
-
-  const storageVersion = versions.find(
-    version => version.storage && version.served !== false
-  )?.name;
-  if (storageVersion) return storageVersion;
-
-  const servedStoredVersion = crdData.status?.storedVersions?.find(storedVersion =>
-    versions.some(version => version.name === storedVersion && version.served !== false)
-  );
-  if (servedStoredVersion) return servedStoredVersion;
-
-  const [, preferredVersion] = crd.getMainAPIGroup();
-  return preferredVersion;
+export function apiGroupFromCrdName(crdName: string): string {
+  const dot = crdName.indexOf('.');
+  return dot < 0 ? '' : crdName.slice(dot + 1);
 }
 
 /**
- * Hook to retrieve the correct CAPI API version for a given CRD.
+ * The version of a Cluster API group this cluster serves.
  *
- * @param crdName - The fully qualified name of the CRD.
- * @param defaultVersion - A fallback version if detection fails.
- * @returns The version string or undefined while loading.
+ * Taken from discovery rather than from the `CustomResourceDefinition`,
+ * because the CRD is not always there to read: an aggregated API server, a
+ * caller without rights over `apiextensions.k8s.io`, or a kcp workspace
+ * serving the types through an `APIBinding` all serve Cluster API perfectly
+ * well and have no CRD for it to inspect. Discovery is also the server's own
+ * answer to which version it prefers, which is the question being asked.
+ *
+ * @param crdName - The fully qualified name of the resource, e.g. `machines.cluster.x-k8s.io`.
+ * @param defaultVersion - Used when the server answers but names no preferred
+ * version for the group.
+ * @returns The version string, or undefined while discovery is in flight -
+ * which every caller already renders a loader for, rather than fetching a
+ * version the server may not serve.
  */
 export function useCapiApiVersion(crdName: string, defaultVersion: string): string | undefined {
-  const [crd, error] = CustomResourceDefinition.useGet(crdName);
-  const version = getStoredVersionFromCrd(crd);
-  if (version) return version;
-  if (error) return defaultVersion;
-  return defaultVersion;
+  const { version, resolved } = useApiGroupVersion(apiGroupFromCrdName(crdName));
+  if (!resolved) {
+    return undefined;
+  }
+  return version ?? defaultVersion;
+}
+
+/**
+ * Whether this cluster serves a Cluster API group at all.
+ *
+ * `undefined` while the answer is still being fetched, so a caller can tell
+ * "not installed" from "not asked yet" and show a loader instead of an
+ * install prompt.
+ */
+export function useCapiInstalled(crdName: string): boolean | undefined {
+  const { version, resolved } = useApiGroupVersion(apiGroupFromCrdName(crdName));
+  return resolved ? version !== undefined : undefined;
 }

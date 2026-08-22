@@ -2,19 +2,18 @@ import {
   ConditionsSection,
   DetailsGrid,
   EmptyContent,
-  Link,
   Loader,
   MetadataDictGrid,
   type NameValueTableRow,
   SectionBox,
   StatusLabel,
 } from '@kinvolk/headlamp-plugin/lib/components/common';
-import CustomResourceDefinition from '@kinvolk/headlamp-plugin/lib/k8s/crd';
 import { Typography } from '@mui/material';
 import { useMemo } from 'react';
 import { useParams } from 'react-router';
 import { MachineSet } from '../../resources/machineset';
 import { useCapiApiVersion } from '../../utils/capiVersion';
+import { useAdditionalPrinterColumns } from '../../utils/printerColumns';
 import { getMachineSetActions } from '../actions';
 import {
   OwnedMachinesSection,
@@ -84,10 +83,9 @@ function MachineSetDetailContentWithData({
   crName,
   namespace,
   VersionedMachineSet,
-  crdName,
 }: MachineSetDetailContentPropsWithVersion) {
-  const [crd] = CustomResourceDefinition.useGet(crdName, undefined);
   const [item, itemError] = VersionedMachineSet.useGet(crName, namespace ?? undefined);
+  const printerColumns = useAdditionalPrinterColumns(VersionedMachineSet, item);
 
   if (itemError && !item) {
     return (
@@ -105,15 +103,7 @@ function MachineSetDetailContentWithData({
   const deleteOrder = spec?.deletion?.order ?? spec?.deletePolicy ?? 'Random (default)';
 
   const extraInfo: NameValueTableRow[] = [
-    {
-      name: 'Definition',
-      value: (
-        <Link routeName="crd" params={{ name: crdName }}>
-          {crdName}
-        </Link>
-      ),
-      hide: !crd,
-    },
+    ...printerColumns,
     {
       name: 'Cluster',
       value: spec?.clusterName ?? '-',

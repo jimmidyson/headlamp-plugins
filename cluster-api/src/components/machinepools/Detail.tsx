@@ -2,17 +2,16 @@ import {
   ConditionsSection,
   DetailsGrid,
   EmptyContent,
-  Link,
   Loader,
   NameValueTableRow,
   SectionBox,
   StatusLabel,
 } from '@kinvolk/headlamp-plugin/lib/components/common';
-import CustomResourceDefinition from '@kinvolk/headlamp-plugin/lib/k8s/crd';
 import { useMemo } from 'react';
 import { useParams } from 'react-router';
 import { MachinePool } from '../../resources/machinepool';
 import { useCapiApiVersion } from '../../utils/capiVersion';
+import { useAdditionalPrinterColumns } from '../../utils/printerColumns';
 import { getMachinePoolActions } from '../actions';
 import {
   OwnedMachinesSection,
@@ -63,12 +62,10 @@ export function MachinePoolDetail({ node }: { node?: MachinePoolNode }) {
 function MachinePoolDetailContentWithData({
   crName,
   namespace,
-  crdName,
   VersionedMachinePool,
 }: MachinePoolDetailContentPropsWithVersion) {
-  const [crd] = CustomResourceDefinition.useGet(crdName, undefined);
-
   const [item, itemError] = VersionedMachinePool.useGet(crName, namespace ?? undefined);
+  const printerColumns = useAdditionalPrinterColumns(VersionedMachinePool, item);
 
   if (itemError && !item) {
     return (
@@ -83,15 +80,7 @@ function MachinePoolDetailContentWithData({
   const initialization = item.initialization;
 
   const extraInfo: NameValueTableRow[] = [
-    {
-      name: 'Definition',
-      value: (
-        <Link routeName="crd" params={{ name: crdName }}>
-          {crdName}
-        </Link>
-      ),
-      hide: !crd,
-    },
+    ...printerColumns,
     {
       name: 'Cluster',
       value: spec?.clusterName ?? '-',

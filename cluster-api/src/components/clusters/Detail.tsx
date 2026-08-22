@@ -9,12 +9,12 @@ import {
   SimpleTable,
   StatusLabel,
 } from '@kinvolk/headlamp-plugin/lib/components/common';
-import CustomResourceDefinition from '@kinvolk/headlamp-plugin/lib/k8s/crd';
 import { Typography } from '@mui/material';
 import { useMemo } from 'react';
 import { useParams } from 'react-router';
 import { Cluster, type ReplicasStatus } from '../../resources/cluster';
 import { useCapiApiVersion } from '../../utils/capiVersion';
+import { useAdditionalPrinterColumns } from '../../utils/printerColumns';
 import { getClusterActions } from '../actions';
 import { OwnedMachinesSection, renderReplicas } from '../common';
 import { getPhaseStatus, renderReference } from '../common/util';
@@ -97,9 +97,9 @@ function ClusterDetailContent(props: ClusterDetailContentProps) {
  * @param props - Component properties including the versioned class and version.
  */
 function ClusterDetailWithData(props: ClusterDetailWithVersionProps) {
-  const { crName, namespace, VersionedCluster, crdName } = props;
-  const [crd] = CustomResourceDefinition.useGet(crdName, undefined);
+  const { crName, namespace, VersionedCluster } = props;
   const [item, itemError] = VersionedCluster.useGet(crName, namespace ?? undefined);
+  const printerColumns = useAdditionalPrinterColumns(VersionedCluster, item);
 
   if (itemError && !item) {
     return (
@@ -154,15 +154,7 @@ function ClusterDetailWithData(props: ClusterDetailWithVersionProps) {
         const clusterClassName = spec?.topology?.class ?? spec?.topology?.classRef?.name;
 
         return [
-          {
-            name: 'Definition',
-            value: (
-              <Link routeName="crd" params={{ name: crdName }}>
-                {crdName}
-              </Link>
-            ),
-            hide: !crd,
-          },
+          ...printerColumns,
           {
             name: 'Cluster Class',
             value: clusterClassName ? (

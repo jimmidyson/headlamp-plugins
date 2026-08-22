@@ -38,9 +38,8 @@ export default function Dashboard() {
           color="text.secondary"
           sx={{ mb: 4, maxWidth: 600, lineHeight: 1.6 }}
         >
-          The Custom Resource Definitions (CRDs) required for the Kubernetes Cluster API (CAPI) were
-          not found in the currently active cluster. You need to initialize a management cluster to
-          manage and visualize your resources here.
+          The currently active cluster does not serve the Kubernetes Cluster API (CAPI) APIs. You
+          need to initialize a management cluster to manage and visualize your resources here.
         </Typography>
         <Button
           variant="contained"

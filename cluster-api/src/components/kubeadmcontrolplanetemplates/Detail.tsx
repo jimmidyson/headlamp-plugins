@@ -2,15 +2,14 @@ import {
   ConditionsSection,
   DetailsGrid,
   EmptyContent,
-  Link,
   Loader,
   type NameValueTableRow,
 } from '@kinvolk/headlamp-plugin/lib/components/common';
-import CustomResourceDefinition from '@kinvolk/headlamp-plugin/lib/k8s/crd';
 import { useMemo } from 'react';
 import { useParams } from 'react-router';
 import { KubeadmControlPlaneTemplate } from '../../resources/kubeadmcontrolplanetemplate';
 import { useCapiApiVersion } from '../../utils/capiVersion';
+import { useAdditionalPrinterColumns } from '../../utils/printerColumns';
 import { KubeadmConfigSection } from '../common/index';
 
 /**
@@ -75,9 +74,9 @@ interface KCPTemplateDetailWithVersionProps extends KCPTemplateDetailContentProp
 }
 
 function KCPTemplateDetailWithData(props: KCPTemplateDetailWithVersionProps) {
-  const { crName, namespace, VersionedKCPT, crdName } = props;
-  const [crd] = CustomResourceDefinition.useGet(crdName, undefined);
+  const { crName, namespace, VersionedKCPT } = props;
   const [item, itemError] = VersionedKCPT.useGet(crName, namespace ?? undefined);
+  const printerColumns = useAdditionalPrinterColumns(VersionedKCPT, item);
   if (itemError && !item) {
     return (
       <EmptyContent color="error">
@@ -92,15 +91,7 @@ function KCPTemplateDetailWithData(props: KCPTemplateDetailWithVersionProps) {
   const kubeadmConfigSpec = templateSpec?.kubeadmConfigSpec;
 
   const extraInfo: NameValueTableRow[] = [
-    {
-      name: 'Definition',
-      value: (
-        <Link routeName="crd" params={{ name: crdName }}>
-          {crdName}
-        </Link>
-      ),
-      hide: !crd,
-    },
+    ...printerColumns,
     {
       name: 'Rollout Strategy',
       value: templateSpec?.rolloutStrategy?.type ?? '-',

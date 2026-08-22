@@ -1,17 +1,16 @@
 import {
   DetailsGrid,
   EmptyContent,
-  Link,
   Loader,
   type NameValueTableRow,
   StatusLabel,
 } from '@kinvolk/headlamp-plugin/lib/components/common';
-import CustomResourceDefinition from '@kinvolk/headlamp-plugin/lib/k8s/crd';
 import { Typography } from '@mui/material';
 import React, { useMemo } from 'react';
 import { useParams } from 'react-router';
 import { getKCTFailure, KubeadmConfigTemplate } from '../../resources/kubeadmconfigtemplate';
 import { useCapiApiVersion } from '../../utils/capiVersion';
+import { useAdditionalPrinterColumns } from '../../utils/printerColumns';
 
 type KubeadmConfigTemplateNode = { kubeObject: KubeadmConfigTemplate };
 
@@ -82,9 +81,9 @@ function KubeadmConfigTemplateDetailContent(props: KCTProps) {
 }
 
 function KubeadmConfigTemplateDetailWithData(props: KCTDetailWithVersionProps) {
-  const { crName, namespace, crdName, VersionedKCT } = props;
-  const [crd] = CustomResourceDefinition.useGet(crdName, undefined);
+  const { crName, namespace, VersionedKCT } = props;
   const [item, itemError] = VersionedKCT.useGet(crName, namespace ?? undefined);
+  const printerColumns = useAdditionalPrinterColumns(VersionedKCT, item);
 
   if (itemError && !item) {
     return (
@@ -100,15 +99,7 @@ function KubeadmConfigTemplateDetailWithData(props: KCTDetailWithVersionProps) {
   const templateMeta = item.spec?.template?.metadata;
 
   const extraInfo: NameValueTableRow[] = [
-    {
-      name: 'Definition',
-      value: (
-        <Link routeName="crd" params={{ name: crdName }}>
-          {crdName}
-        </Link>
-      ),
-      hide: !crd,
-    },
+    ...printerColumns,
     {
       name: 'Cluster',
       value: item.metadata?.labels?.['cluster.x-k8s.io/cluster-name'] ?? '-',

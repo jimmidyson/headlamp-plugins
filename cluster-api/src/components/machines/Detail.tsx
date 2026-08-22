@@ -2,21 +2,16 @@ import {
   ConditionsSection,
   DetailsGrid,
   EmptyContent,
-  Link,
   Loader,
   NameValueTableRow,
   SectionBox,
   SimpleTable,
 } from '@kinvolk/headlamp-plugin/lib/components/common';
-import CustomResourceDefinition from '@kinvolk/headlamp-plugin/lib/k8s/crd';
 import { useMemo } from 'react';
 import { useParams } from 'react-router';
 import { Machine } from '../../resources/machine';
 import { useCapiApiVersion } from '../../utils/capiVersion';
-import {
-  getExtraColumnsFromCrd,
-  getExtraInfoFromPrinterColumns,
-} from '../../utils/crdPrinterColumns';
+import { useAdditionalPrinterColumns } from '../../utils/printerColumns';
 import { TemplateSection } from '../common';
 import { getMachineActions } from './Actions';
 
@@ -76,9 +71,9 @@ interface MachineDetailContentPropsWithVersion extends MachineDetailContentProps
  * @param props - Component properties including the versioned class and detected version.
  */
 function MachineDetailContentWithData(props: MachineDetailContentPropsWithVersion) {
-  const { crName, namespace, crdName, VersionedMachine, apiVersion } = props;
-  const [crd, crdError] = CustomResourceDefinition.useGet(crdName, undefined);
+  const { crName, namespace, VersionedMachine } = props;
   const [item, itemError] = VersionedMachine.useGet(crName, namespace ?? undefined);
+  const printerColumns = useAdditionalPrinterColumns(VersionedMachine, item);
 
   if (itemError && !item) {
     return (
@@ -98,24 +93,7 @@ function MachineDetailContentWithData(props: MachineDetailContentPropsWithVersio
         value: getMachineRole(item),
       },
     ];
-    if (crd) {
-      info.unshift({
-        name: 'Definition',
-        value: (
-          <Link routeName="crd" params={{ name: crdName }}>
-            {crdName}
-          </Link>
-        ),
-      });
-      info.push(
-        ...getExtraInfoFromPrinterColumns(getExtraColumnsFromCrd(crd, apiVersion), item.jsonData)
-      );
-    } else if (crdError) {
-      info.push({
-        name: 'Additional info',
-        value: 'Some extra details could not be loaded.',
-      });
-    }
+    info.push(...printerColumns);
     return info;
   })();
 
